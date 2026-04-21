@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GreenHub — Student Marketplace</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f4f4f4; color: #333; font-size: 15px; }
+
+  .navbar {
+    background: #2e7d52; color: white; padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .navbar h1 { font-size: 20px; font-weight: bold; }
+  .nav-links { display: flex; gap: 8px; align-items: center; }
+  .nav-links a { color: white; text-decoration: none; padding: 6px 12px; border-radius: 4px; font-size: 14px; cursor: pointer; }
+  .nav-links a:hover { background: rgba(255,255,255,0.2); }
+  .nav-links a.active { background: rgba(255,255,255,0.3); font-weight: bold; }
+  .nav-links .btn-white { background: white; color: #2e7d52; font-weight: bold; padding: 6px 14px; border-radius: 4px; font-size: 14px; }
+
+  .page { display: none; padding: 20px; max-width: 1000px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  h2 { font-size: 22px; margin-bottom: 16px; color: #222; }
+  h3 { font-size: 17px; margin-bottom: 10px; }
+
+  .search-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+  .search-bar input { flex: 1; padding: 9px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+  .search-bar button { padding: 9px 18px; background: #2e7d52; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+  .filters label { font-size: 13px; color: #555; }
+  .filters select { padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+  .filters input[type="number"] { width: 80px; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+
+  .btn { padding: 8px 16px; border-radius: 4px; border: none; cursor: pointer; font-size: 14px; }
+  .btn-green { background: #2e7d52; color: white; }
+  .btn-green:hover { background: #246644; }
+  .btn-outline { background: white; border: 1px solid #ccc; color: #333; cursor: pointer; border-radius: 4px; }
+  .btn-outline:hover { border-color: #2e7d52; color: #2e7d52; }
+  .btn-red { background: #c0392b; color: white; font-size: 12px; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; }
+  .btn-sm { font-size: 12px; padding: 5px 10px; }
+
+  .no-results { text-align: center; padding: 40px; color: #888; font-size: 14px; }
+
+  /* FLAW: slightly inconsistent card sizes */
+  .listing-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+  .card { background: white; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; cursor: pointer; }
+  .card:hover { border-color: #2e7d52; }
+  .card-img { height: 140px; background: #eee; display: flex; align-items: center; justify-content: center; font-size: 40px; position: relative; }
+  .card-condition { position: absolute; top: 6px; right: 6px; background: white; border: 1px solid #ccc; font-size: 10px; padding: 2px 6px; border-radius: 3px; color: #555; }
+  .card-body { padding: 10px; }
+  .card-title { font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+  .card-cat { font-size: 11px; color: #888; margin-bottom: 6px; }
+  .card-price { font-size: 18px; font-weight: bold; color: #2e7d52; }
+  .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .card-seller { font-size: 11px; color: #888; }
+  .fav-btn { background: none; border: none; font-size: 16px; cursor: pointer; }
+
+  /* FORMS */
+  .form-wrap { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 24px; max-width: 440px; margin: 0 auto; }
+  .form-wrap h2 { margin-bottom: 6px; }
+  .form-sub { font-size: 13px; color: #666; margin-bottom: 18px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; color: #444; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; font-family: Arial; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #2e7d52; }
+  .form-group .hint { font-size: 11px; color: #888; margin-top: 3px; }
+  .form-group .error-msg { font-size: 11px; color: #c0392b; margin-top: 3px; display: none; }
+  .form-group textarea { resize: vertical; height: 80px; }
+  .notice { background: #e8f5ee; border: 1px solid #2e7d52; border-radius: 4px; padding: 10px 14px; font-size: 13px; color: #2e7d52; margin-bottom: 16px; }
+  .divider { text-align: center; font-size: 12px; color: #999; margin: 14px 0; }
+  .success-banner { background: #e8f5ee; border: 1px solid #2e7d52; border-radius: 4px; padding: 14px; text-align: center; color: #2e7d52; font-size: 14px; margin-bottom: 16px; display: none; }
+
+  /* DETAIL */
+  .detail-layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; }
+  .detail-img { background: #eee; border: 1px solid #ddd; border-radius: 6px; height: 280px; display: flex; align-items: center; justify-content: center; font-size: 70px; }
+  .thumbs { display: flex; gap: 8px; margin-top: 8px; }
+  .thumb { width: 60px; height: 60px; background: #eee; border: 2px solid #ddd; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .thumb.active { border-color: #2e7d52; }
+  .detail-side { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 18px; }
+  .detail-price { font-size: 28px; font-weight: bold; color: #2e7d52; margin-bottom: 4px; }
+  .detail-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+  .detail-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tag { background: #eee; padding: 3px 8px; border-radius: 3px; font-size: 11px; color: #555; }
+  .detail-desc { font-size: 13px; color: #555; line-height: 1.6; margin-bottom: 16px; }
+  .seller-box { background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; padding: 10px; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: #2e7d52; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; flex-shrink: 0; }
+  .msg-quick textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; height: 65px; resize: none; font-family: Arial; }
+
+  /* HOUSING */
+  .housing-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+  .house-card { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 16px; cursor: pointer; }
+  .house-card:hover { border-color: #2e7d52; }
+  .house-price { font-size: 20px; font-weight: bold; color: #2e7d52; }
+  .house-price span { font-size: 13px; font-weight: normal; color: #888; }
+  .house-title { font-size: 14px; font-weight: bold; margin: 6px 0 3px; }
+  .house-loc { font-size: 12px; color: #888; margin-bottom: 8px; }
+  .avail-badge { background: #e8f5ee; color: #2e7d52; font-size: 11px; padding: 2px 7px; border-radius: 3px; display: inline-block; }
+  .house-poster { font-size: 11px; color: #999; margin-top: 10px; }
+
+  /* DASHBOARD */
+  .dash-layout { display: grid; grid-template-columns: 200px 1fr; gap: 18px; }
+  .dash-sidebar { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 16px; height: fit-content; }
+  .dash-user-box { text-align: center; padding-bottom: 14px; border-bottom: 1px solid #eee; margin-bottom: 12px; }
+  .dash-avatar { width: 52px; height: 52px; border-radius: 50%; background: #2e7d52; color: white; font-size: 18px; font-weight: bold; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; }
+  .dash-name { font-size: 14px; font-weight: bold; }
+  .dash-email { font-size: 11px; color: #888; word-break: break-all; margin-top: 2px; }
+  .dash-menu a { display: block; padding: 7px 10px; font-size: 13px; color: #444; text-decoration: none; border-radius: 4px; margin-bottom: 2px; cursor: pointer; }
+  .dash-menu a:hover, .dash-menu a.active { background: #e8f5ee; color: #2e7d52; }
+  .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 18px; }
+  .stat-box { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 14px; text-align: center; }
+  .stat-num { font-size: 26px; font-weight: bold; color: #2e7d52; }
+  .stat-label { font-size: 12px; color: #888; margin-top: 2px; }
+  .my-item { display: flex; align-items: center; gap: 10px; background: white; border: 1px solid #ddd; border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+  .my-item-icon { font-size: 26px; }
+  .my-item-info { flex: 1; }
+  .my-item-title { font-size: 13px; font-weight: bold; }
+  .my-item-price { font-size: 13px; color: #2e7d52; }
+  .my-item-meta { font-size: 11px; color: #999; }
+  .status-active { background: #e8f5ee; color: #2e7d52; font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: bold; white-space: nowrap; }
+  .status-sold { background: #eee; color: #888; font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: bold; }
+
+  /* ADMIN */
+  .admin-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; background: white; border: 1px solid #ddd; overflow: hidden; margin-bottom: 20px; }
+  table th { background: #f4f4f4; padding: 9px 12px; text-align: left; font-size: 12px; color: #555; border-bottom: 1px solid #ddd; }
+  table td { padding: 10px 12px; border-top: 1px solid #eee; font-size: 13px; vertical-align: middle; }
+  table tr:hover td { background: #fafafa; }
+  .badge-pending { color: #b45309; font-weight: bold; font-size: 11px; }
+  .badge-resolved { color: #2e7d52; font-weight: bold; font-size: 11px; }
+
+  /* FLAW: slightly off-centre coming soon box */
+  .coming-soon {
+    background: #fffbe6; border: 1px solid #f0c040;
+    border-radius: 4px; padding: 30px 20px; text-align: center;
+    color: #888; font-size: 14px; margin-top: 10px;
+  }
+
+  #toast { position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 10px 18px; border-radius: 5px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999; }
+  #toast.show { opacity: 1; }
+
+  @media(max-width:650px){
+    .detail-layout,.dash-layout{ grid-template-columns:1fr; }
+    .admin-stats{ grid-template-columns:repeat(2,1fr); }
+    .stats-row{ grid-template-columns:repeat(2,1fr); }
+    .nav-links a { padding: 4px 7px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <h1>🌿 GreenHub</h1>
+  <div class="nav-links">
+    <a class="active" onclick="showPage('marketplace',this)">Marketplace</a>
+    <a onclick="showPage('housing',this)">Housing</a>
+    <a onclick="showPage('dashboard',this)">My Account</a>
+    <a onclick="showPage('admin',this)">Admin</a>
+    <a class="btn-white" onclick="showPage('login',this)">Log in</a>
+  </div>
+</nav>
+
+<div id="toast"></div>
+
+<!-- ===== MARKETPLACE ===== -->
+<div id="page-marketplace" class="page active">
+  <h2>Student Marketplace</h2>
+  <p style="color:#666;font-size:13px;margin-bottom:16px">Buy and sell with other verified Greenwich students.</p>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search listings..." oninput="applyFilters()">
+    <button onclick="applyFilters()">Search</button>
+  </div>
+
+  <div class="filters">
+    <label>Category:</label>
+    <select id="filterCategory" onchange="applyFilters()">
+      <option value="">All</option>
+      <option value="Textbooks">Textbooks</option>
+      <option value="Electronics">Electronics</option>
+      <option value="Furniture">Furniture</option>
+      <option value="Clothing">Clothing</option>
+      <option value="Kitchen">Kitchen</option>
+      <option value="Other">Other</option>
+    </select>
+    <label style="margin-left:8px">Condition:</label>
+    <select id="filterCondition" onchange="applyFilters()">
+      <option value="">Any</option>
+      <option value="New">New</option>
+      <option value="Like new">Like new</option>
+      <option value="Good">Good</option>
+      <option value="Fair">Fair</option>
+    </select>
+    <!-- FLAW: max price filter has no label on mobile, slightly misaligned -->
+    <label style="margin-left:8px">Max £:</label>
+    <input type="number" id="filterPrice" placeholder="Any" min="0" onchange="applyFilters()">
+    <button class="btn btn-outline btn-sm" onclick="clearFilters()">Clear</button>
+  </div>
+
+  <div id="listingGrid" class="listing-grid"></div>
+  <div id="noResults" class="no-results" style="display:none">No listings found. Try a different search.</div>
+</div>
+
+<!-- ===== DETAIL ===== -->
+<div id="page-detail" class="page">
+  <p style="margin-bottom:12px">
+    <a onclick="showPage('marketplace',null)" style="color:#2e7d52;cursor:pointer">← Back to listings</a>
+  </p>
+  <div class="detail-layout">
+    <div>
+      <div class="detail-img" id="detailImg">📚</div>
+      <div class="thumbs">
+        <div class="thumb active" onclick="switchThumb(this,'📚')">📚</div>
+        <div class="thumb" onclick="switchThumb(this,'📄')">📄</div>
+        <div class="thumb" onclick="switchThumb(this,'📐')">📐</div>
+      </div>
+      <!-- FLAW: description lives under image on detail, slightly odd layout choice -->
+      <div style="margin-top:16px;background:white;border:1px solid #ddd;border-radius:6px;padding:14px">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:6px">Description</div>
+        <div id="detailDesc" style="font-size:13px;color:#555;line-height:1.6"></div>
+      </div>
+    </div>
+    <div class="detail-side">
+      <div class="detail-price" id="detailPrice">£0.00</div>
+      <div class="detail-title" id="detailTitle">Item title</div>
+      <div class="detail-tags" id="detailTags"></div>
+      <div class="seller-box">
+        <div class="avatar">AS</div>
+        <div>
+          <div style="font-size:13px;font-weight:bold">Anam Shaikh</div>
+          <div style="font-size:11px;color:#2e7d52">✓ Verified Greenwich student</div>
+        </div>
+      </div>
+      <button class="btn btn-green" style="width:100%;margin-bottom:8px" onclick="toast('Message sent to seller!')">💬 Message seller</button>
+      <button class="btn btn-outline" style="width:100%;margin-bottom:8px" id="favBtn" onclick="toggleFav()">🤍 Save to favourites</button>
+      <!-- FLAW: report button styling is slightly inconsistent with the others -->
+      <button style="width:100%;padding:6px;background:white;border:1px solid #c0392b;color:#c0392b;border-radius:4px;cursor:pointer;font-size:12px" onclick="toast('Report submitted.')">⚑ Report listing</button>
+      <hr style="margin:14px 0;border:none;border-top:1px solid #eee">
+      <div style="font-size:13px;font-weight:bold;margin-bottom:6px">Send a message</div>
+      <textarea id="quickMsg" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;font-size:13px;height:65px;resize:none;font-family:Arial" placeholder="Hi, is this still available?"></textarea>
+      <button class="btn btn-green" style="margin-top:6px;width:100%" onclick="sendQuickMsg()">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== REGISTER ===== -->
+<div id="page-register" class="page">
+  <div class="form-wrap">
+    <h2>Create an account</h2>
+    <p class="form-sub">Only University of Greenwich students can sign up.</p>
+    <div class="success-banner" id="regSuccess">✓ Account created! Check your university email to verify.</div>
+    <div class="notice">📧 A verification link will be sent to your university email.</div>
+    <div class="form-group">
+      <label>Full name</label>
+      <input type="text" id="regName" placeholder="e.g. Anam Shaikh">
+      <div class="error-msg" id="regNameErr">Please enter your name.</div>
+    </div>
+    <div class="form-group">
+      <label>University email</label>
+      <input type="email" id="regEmail" placeholder="e.g. a.shaikh@greenwich.ac.uk">
+      <div class="hint">Must end in @greenwich.ac.uk</div>
+      <div class="error-msg" id="regEmailErr">Must be a @greenwich.ac.uk email.</div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="regPass" placeholder="Min. 8 characters">
+      <div class="error-msg" id="regPassErr">Password must be at least 8 characters.</div>
+    </div>
+    <div class="form-group">
+      <label>Confirm password</label>
+      <input type="password" id="regPass2" placeholder="Repeat password">
+      <div class="error-msg" id="regPass2Err">Passwords do not match.</div>
+    </div>
+    <!-- FLAW: no password strength indicator (planned for future) -->
+    <p style="font-size:11px;color:#aaa;margin-bottom:12px">Note: password strength indicator coming in a future update.</p>
+    <button class="btn btn-green" style="width:100%;padding:10px" onclick="submitRegister()">Register</button>
+    <div class="divider">Already have an account?</div>
+    <button class="btn btn-outline" style="width:100%" onclick="showPage('login',null)">Log in</button>
+  </div>
+</div>
+
+<!-- ===== LOGIN ===== -->
+<div id="page-login" class="page">
+  <div class="form-wrap">
+    <h2>Log in</h2>
+    <p class="form-sub">Enter your university email and password.</p>
+    <div class="success-banner" id="loginSuccess">✓ Logged in! Redirecting to marketplace...</div>
+    <div class="form-group">
+      <label>University email</label>
+      <input type="email" id="loginEmail" placeholder="e.g. a.shaikh@greenwich.ac.uk">
+      <div class="error-msg" id="loginEmailErr">Please enter your email.</div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Your password">
+      <div class="error-msg" id="loginPassErr">Please enter your password.</div>
+    </div>
+    <button class="btn btn-green" style="width:100%;padding:10px;margin-bottom:10px" onclick="submitLogin()">Log in</button>
+    <!-- FLAW: forgot password page not built yet -->
+    <div style="text-align:center;font-size:12px;color:#888">
+      Forgot password? <a href="#" onclick="toast('Forgot password page not yet implemented.')" style="color:#2e7d52">Reset it</a>
+    </div>
+    <div class="divider">New student?</div>
+    <button class="btn btn-outline" style="width:100%" onclick="showPage('register',null)">Create an account</button>
+  </div>
+</div>
+
+<!-- ===== CREATE LISTING ===== -->
+<div id="page-create" class="page">
+  <div class="form-wrap" style="max-width:520px">
+    <h2>Post a listing</h2>
+    <p class="form-sub">Fill in the details below to list your item.</p>
+    <div class="success-banner" id="createSuccess">✓ Listing posted! Redirecting to marketplace...</div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="createCat">
+        <option value="">-- Select category --</option>
+        <option>Textbooks</option>
+        <option>Electronics</option>
+        <option>Furniture</option>
+        <option>Clothing</option>
+        <option>Kitchen</option>
+        <option>Other</option>
+      </select>
+      <div class="error-msg" id="createCatErr">Please select a category.</div>
+    </div>
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" id="createTitle" placeholder="e.g. Calculus Textbook" maxlength="200">
+      <div class="hint">Max 200 characters</div>
+      <div class="error-msg" id="createTitleErr">Please enter a title.</div>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="createDesc" placeholder="Describe the item..."></textarea>
+      <div class="error-msg" id="createDescErr">Please add a description.</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group">
+        <label>Price (£)</label>
+        <input type="number" id="createPrice" placeholder="0.00" min="0" step="0.01">
+        <div class="error-msg" id="createPriceErr">Enter a valid price.</div>
+      </div>
+      <div class="form-group">
+        <label>Condition</label>
+        <select id="createCond">
+          <option value="">-- Select --</option>
+          <option>New</option>
+          <option>Like new</option>
+          <option>Good</option>
+          <option>Fair</option>
+        </select>
+        <div class="error-msg" id="createCondErr">Please select condition.</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Images</label>
+      <!-- FLAW: image upload not functional yet, just a placeholder -->
+      <div style="border:2px dashed #ccc;border-radius:4px;padding:20px;text-align:center;color:#aaa;font-size:13px;cursor:pointer" onclick="toast('Image upload coming soon — not yet implemented.')">
+        📷 Click to upload (not yet implemented)
+      </div>
+      <div class="hint">Image upload will be added in a future version.</div>
+    </div>
+    <button class="btn btn-green" style="width:100%;padding:10px" onclick="submitListing()">Post listing</button>
+  </div>
+</div>
+
+<!-- ===== HOUSING ===== -->
+<div id="page-housing" class="page">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+    <div>
+      <h2 style="margin-bottom:4px">Student Housing</h2>
+      <p style="color:#666;font-size:13px">Rooms posted by verified Greenwich students.</p>
+    </div>
+    <button class="btn btn-green" onclick="toast('Housing post form — coming soon.')">+ Post a room</button>
+  </div>
+  <div class="filters" style="margin-bottom:18px">
+    <label>Max rent: £</label>
+    <input type="number" id="housingRent" placeholder="Any" min="0" onchange="filterHousing()">
+    <label style="margin-left:8px">Area:</label>
+    <input type="text" id="housingLoc" placeholder="e.g. SE10" style="width:110px;padding:6px 8px;border:1px solid #ccc;border-radius:4px;font-size:13px" oninput="filterHousing()">
+    <button class="btn btn-outline btn-sm" onclick="clearHousing()">Clear</button>
+  </div>
+  <!-- FLAW: only one real housing post (Anam's), rest are placeholder text -->
+  <div id="housingGrid" class="housing-grid"></div>
+  <div id="housingNoResults" class="no-results" style="display:none">No housing posts match your search.</div>
+  <p style="font-size:12px;color:#aaa;margin-top:16px">* Only 1 housing post currently — platform is newly launched.</p>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="page-dashboard" class="page">
+  <div class="dash-layout">
+    <div class="dash-sidebar">
+      <div class="dash-user-box">
+        <div class="dash-avatar">AS</div>
+        <div class="dash-name">Anam Shaikh</div>
+        <div class="dash-email">a.shaikh@greenwich.ac.uk</div>
+      </div>
+      <div class="dash-menu">
+        <a class="active" onclick="switchDash('myListings',this)">📦 My listings</a>
+        <!-- FLAW: messages section shows 0 because no other users yet -->
+        <a onclick="switchDash('myMessages',this)">💬 Messages</a>
+        <a onclick="switchDash('myFavs',this)">🤍 Favourites</a>
+        <a onclick="showPage('create',null)">➕ Post a listing</a>
+        <!-- FLAW: edit profile not built -->
+        <a onclick="toast('Edit profile — not yet implemented.')">✏️ Edit profile</a>
+        <a style="color:#c0392b;margin-top:12px" onclick="toast('Logged out.')">🚪 Log out</a>
+      </div>
+    </div>
+    <div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-num" id="statListings">1</div><div class="stat-label">My listings</div></div>
+        <!-- FLAW: messages and saved always show 0 — no other users yet -->
+        <div class="stat-box"><div class="stat-num">0</div><div class="stat-label">Messages</div></div>
+        <div class="stat-box"><div class="stat-num">0</div><div class="stat-label">Saved items</div></div>
+      </div>
+
+      <div id="dash-myListings">
+        <h3>My listings</h3>
+        <div id="myListingsList"></div>
+      </div>
+
+      <div id="dash-myMessages" style="display:none">
+        <h3>Messages</h3>
+        <div style="text-align:center;padding:30px;color:#aaa;font-size:13px;background:white;border:1px solid #ddd;border-radius:6px">
+          No messages yet — you'll see them here once other students get in touch.
+        </div>
+      </div>
+
+      <div id="dash-myFavs" style="display:none">
+        <h3>Saved items</h3>
+        <div style="text-align:center;padding:30px;color:#aaa;font-size:13px;background:white;border:1px solid #ddd;border-radius:6px">
+          No saved items yet. Browse the marketplace and click 🤍 to save listings.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADMIN ===== -->
+<div id="page-admin" class="page">
+  <h2>Admin Panel</h2>
+  <!-- FLAW: stats show mostly zeros — brand new platform -->
+  <div class="admin-stats">
+    <div class="stat-box"><div class="stat-num">1</div><div class="stat-label">Registered users</div></div>
+    <div class="stat-box"><div class="stat-num" id="adminListingCount">1</div><div class="stat-label">Active listings</div></div>
+    <div class="stat-box"><div class="stat-num">0</div><div class="stat-label">Reports</div></div>
+    <div class="stat-box"><div class="stat-num">1</div><div class="stat-label">Housing posts</div></div>
+  </div>
+
+  <h3>Reports</h3>
+  <div style="text-align:center;padding:30px;color:#aaa;font-size:13px;background:white;border:1px solid #ddd;border-radius:6px;margin-bottom:20px">
+    No reports yet.
+  </div>
+
+  <h3>Registered users</h3>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Verified</th><th>Joined</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Anam Shaikh</td>
+        <td>a.shaikh@greenwich.ac.uk</td>
+        <td>student</td>
+        <td>Yes</td>
+        <td>Apr 2026</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>All listings</h3>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Title</th><th>Category</th><th>Price</th><th>Condition</th><th>Posted by</th><th>Status</th></tr>
+    </thead>
+    <tbody id="adminListingsTable">
+    </tbody>
+  </table>
+</div>
+
+<script>
+// one listing to start with — just Anam's
+var allListings = [
+  { icon: "🖥️", title: "Dell 24 inch Monitor", cat: "Electronics", condition: "Good", price: 80, seller: "Anam Shaikh", time: "1d ago", desc: "Works fine, has a small scratch on the stand but screen is perfect. HDMI cable included." },
+  { icon: "🪑", title: "Office chair - black", cat: "Furniture", condition: "Fair", price: 20, seller: "Anam Shaikh", time: "3d ago", desc: "Decent chair, one of the wheels is a bit stiff but still works. Good for studying." },
+  { icon: "📱", title: "iPhone charger cable", cat: "Other", condition: "Good", price: 5, seller: "Anam Shaikh", time: "5d ago", desc: "Have two of these so selling one. Works perfectly." },
+  { icon: "🎒", title: "Backpack - navy blue", cat: "Other", condition: "Good", price: 15, seller: "Anam Shaikh", time: "1d ago", desc: "Used for one semester. Lots of pockets, fits a laptop." },
+  { icon: "📐", title: "Maths set - ruler, compass etc", cat: "Other", condition: "Like new", price: 3, seller: "Anam Shaikh", time: "2d ago", desc: "Bought it and never really used it. Still in the packet mostly." },
+  { icon: "💡", title: "Desk lamp - white", cat: "Other", condition: "Good", price: 8, seller: "Anam Shaikh", time: "4d ago", desc: "Simple desk lamp, works fine. Bulb included." },
+  { icon: "🍳", title: "Small frying pan", cat: "Kitchen", condition: "Fair", price: 6, seller: "Anam Shaikh", time: "6d ago", desc: "Used but still works. Non-stick coating is a bit worn." },
+  { icon: "📓", title: "Lined notebooks x3", cat: "Other", condition: "New", price: 4, seller: "Anam Shaikh", time: "3d ago", desc: "Never used, bought too many at fresher week." },
+  {
+    icon: '📚',
+    title: 'Stewart Calculus 8th Edition',
+    cat: 'Textbooks',
+    condition: 'Like new',
+    price: 25,
+    seller: 'Anam Shaikh',
+    time: '2h ago',
+    desc: 'Barely used, no highlights. Bought at start of term but switched modules. Happy to meet on campus for collection.'
+  }
+];
+
+var allHousing = [
+  { price: 600, title: "Single room near Woolwich Arsenal station", loc: "Woolwich, SE18", bills: "Bills not included", avail: "1 Jun 2026", poster: "Anam Shaikh" },
+  { price: 500, title: "Room in student house - 5 mins from campus", loc: "Greenwich, SE10", bills: "Some bills included", avail: "15 May 2026", poster: "Anam Shaikh" },
+  {
+    price: 750,
+    title: 'Double room in shared house',
+    loc: 'Greenwich, SE10',
+    bills: 'Bills included',
+    avail: '1 Jul 2026',
+    poster: 'Anam Shaikh'
+  }
+];
+
+// render marketplace cards
+function renderListings(data) {
+  var grid = document.getElementById('listingGrid');
+  var noRes = document.getElementById('noResults');
+  if (data.length === 0) {
+    grid.innerHTML = '';
+    noRes.style.display = 'block';
+    return;
+  }
+  noRes.style.display = 'none';
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var l = data[i];
+    html += '<div class="card" onclick="openDetail(' + allListings.indexOf(l) + ')">';
+    html += '<div class="card-img">' + l.icon + '<span class="card-condition">' + l.condition + '</span></div>';
+    html += '<div class="card-body">';
+    html += '<div class="card-title">' + l.title + '</div>';
+    html += '<div class="card-cat">' + l.cat + ' · ' + l.time + '</div>';
+    html += '<div class="card-price">£' + l.price.toFixed(2) + '</div>';
+    html += '<div class="card-footer"><span class="card-seller">by ' + l.seller + ' ✓</span>';
+    html += '<button class="fav-btn" onclick="favCard(event,this)">🤍</button></div>';
+    html += '</div></div>';
+  }
+  grid.innerHTML = html;
+}
+
+// filter marketplace
+function applyFilters() {
+  var search = document.getElementById('searchInput').value.toLowerCase();
+  var cat    = document.getElementById('filterCategory').value;
+  var cond   = document.getElementById('filterCondition').value;
+  var maxP   = parseFloat(document.getElementById('filterPrice').value) || 999999;
+
+  var filtered = [];
+  for (var i = 0; i < allListings.length; i++) {
+    var l = allListings[i];
+    var matchSearch = !search || l.title.toLowerCase().indexOf(search) !== -1 || l.cat.toLowerCase().indexOf(search) !== -1;
+    var matchCat    = !cat  || l.cat === cat;
+    var matchCond   = !cond || l.condition === cond;
+    var matchPrice  = l.price <= maxP;
+    if (matchSearch && matchCat && matchCond && matchPrice) filtered.push(l);
+  }
+  renderListings(filtered);
+}
+
+function clearFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('filterCategory').value = '';
+  document.getElementById('filterCondition').value = '';
+  document.getElementById('filterPrice').value = '';
+  renderListings(allListings);
+}
+
+// open listing detail
+function openDetail(i) {
+  var l = allListings[i];
+  document.getElementById('detailImg').textContent   = l.icon;
+  document.getElementById('detailPrice').textContent = '£' + l.price.toFixed(2);
+  document.getElementById('detailTitle').textContent = l.title;
+  document.getElementById('detailTags').innerHTML =
+    '<span class="tag">' + l.cat + '</span><span class="tag">' + l.condition + '</span><span class="tag">Posted ' + l.time + '</span>';
+  document.getElementById('detailDesc').textContent = l.desc;
+  document.getElementById('favBtn').textContent = '🤍 Save to favourites';
+  showPage('detail', null);
+}
+
+function switchThumb(el, icon) {
+  var thumbs = document.querySelectorAll('.thumb');
+  for (var i = 0; i < thumbs.length; i++) thumbs[i].classList.remove('active');
+  el.classList.add('active');
+  document.getElementById('detailImg').textContent = icon;
+}
+
+function toggleFav() {
+  var btn = document.getElementById('favBtn');
+  if (btn.textContent.indexOf('🤍') !== -1) {
+    btn.textContent = '❤️ Saved to favourites';
+    toast('Added to favourites!');
+  } else {
+    btn.textContent = '🤍 Save to favourites';
+    toast('Removed from favourites.');
+  }
+}
+
+function sendQuickMsg() {
+  var msg = document.getElementById('quickMsg').value.trim();
+  if (!msg) { toast('Please type a message first.'); return; }
+  toast('Message sent!');
+  document.getElementById('quickMsg').value = '';
+}
+
+// housing
+function renderHousing(data) {
+  var grid  = document.getElementById('housingGrid');
+  var noRes = document.getElementById('housingNoResults');
+  if (data.length === 0) { grid.innerHTML = ''; noRes.style.display = 'block'; return; }
+  noRes.style.display = 'none';
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var h = data[i];
+    html += '<div class="house-card" onclick="toast(\'Full housing detail — coming soon.\')">';
+    html += '<div class="house-price">£' + h.price + ' <span>/ month</span></div>';
+    html += '<div class="house-title">' + h.title + '</div>';
+    html += '<div class="house-loc">📍 ' + h.loc + ' · ' + h.bills + '</div>';
+    html += '<span class="avail-badge">Available from ' + h.avail + '</span>';
+    html += '<div class="house-poster">Posted by ' + h.poster + ' ✓</div>';
+    html += '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+function filterHousing() {
+  var maxR = parseFloat(document.getElementById('housingRent').value) || 999999;
+  var loc  = document.getElementById('housingLoc').value.toLowerCase();
+  var filtered = [];
+  for (var i = 0; i < allHousing.length; i++) {
+    var h = allHousing[i];
+    if (h.price <= maxR && (!loc || h.loc.toLowerCase().indexOf(loc) !== -1)) filtered.push(h);
+  }
+  renderHousing(filtered);
+}
+
+function clearHousing() {
+  document.getElementById('housingRent').value = '';
+  document.getElementById('housingLoc').value = '';
+  renderHousing(allHousing);
+}
+
+// dashboard — my listings
+function renderMyListings() {
+  var html = '';
+  if (allListings.length === 0) {
+    html = '<div style="text-align:center;padding:30px;color:#aaa;font-size:13px;background:white;border:1px solid #ddd;border-radius:6px">No listings yet. <a onclick="showPage(\'create\',null)" style="color:#2e7d52;cursor:pointer">Post your first item.</a></div>';
+  } else {
+    for (var i = 0; i < allListings.length; i++) {
+      var l = allListings[i];
+      html += '<div class="my-item">';
+      html += '<div class="my-item-icon">' + l.icon + '</div>';
+      html += '<div class="my-item-info">';
+      html += '<div class="my-item-title">' + l.title + '</div>';
+      html += '<div class="my-item-price">£' + l.price.toFixed(2) + '</div>';
+      html += '<div class="my-item-meta">Posted ' + l.time + '</div>';
+      html += '</div>';
+      html += '<span class="status-active">ACTIVE</span>';
+      html += '<button class="btn btn-outline btn-sm" onclick="toast(\'Edit form — coming soon.\')">Edit</button>';
+      html += '<button class="btn btn-sm" style="background:#eee;border:none;cursor:pointer" onclick="removeListing(' + i + ')">Remove</button>';
+      html += '</div>';
+    }
+  }
+  document.getElementById('myListingsList').innerHTML = html;
+  document.getElementById('statListings').textContent = allListings.length;
+  document.getElementById('adminListingCount').textContent = allListings.length;
+}
+
+function removeListing(i) {
+  allListings.splice(i, 1);
+  renderMyListings();
+  renderListings(allListings);
+  renderAdminTable();
+  toast('Listing removed.');
+}
+
+// admin table
+function renderAdminTable() {
+  var html = '';
+  for (var i = 0; i < allListings.length; i++) {
+    var l = allListings[i];
+    html += '<tr><td>' + (i+1) + '</td><td>' + l.title + '</td><td>' + l.cat + '</td>';
+    html += '<td>£' + l.price.toFixed(2) + '</td><td>' + l.condition + '</td>';
+    html += '<td>' + l.seller + '</td><td>Active</td></tr>';
+  }
+  if (html === '') html = '<tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px">No listings yet.</td></tr>';
+  document.getElementById('adminListingsTable').innerHTML = html;
+}
+
+// register
+function submitRegister() {
+  var name  = document.getElementById('regName').value.trim();
+  var email = document.getElementById('regEmail').value.trim();
+  var pass  = document.getElementById('regPass').value;
+  var pass2 = document.getElementById('regPass2').value;
+
+  showErr('regNameErr',  !name);
+  showErr('regEmailErr', !email.endsWith('@greenwich.ac.uk'));
+  showErr('regPassErr',  pass.length < 8);
+  showErr('regPass2Err', pass !== pass2);
+
+  if (!name || !email.endsWith('@greenwich.ac.uk') || pass.length < 8 || pass !== pass2) return;
+
+  document.getElementById('regSuccess').style.display = 'block';
+  document.getElementById('regName').value  = '';
+  document.getElementById('regEmail').value = '';
+  document.getElementById('regPass').value  = '';
+  document.getElementById('regPass2').value = '';
+}
+
+// login
+function submitLogin() {
+  var email = document.getElementById('loginEmail').value.trim();
+  var pass  = document.getElementById('loginPass').value;
+  showErr('loginEmailErr', !email);
+  showErr('loginPassErr',  !pass);
+  if (!email || !pass) return;
+  document.getElementById('loginSuccess').style.display = 'block';
+  setTimeout(function() {
+    showPage('marketplace', null);
+    document.getElementById('loginSuccess').style.display = 'none';
+  }, 1500);
+}
+
+// create listing
+function submitListing() {
+  var cat   = document.getElementById('createCat').value;
+  var title = document.getElementById('createTitle').value.trim();
+  var desc  = document.getElementById('createDesc').value.trim();
+  var price = document.getElementById('createPrice').value;
+  var cond  = document.getElementById('createCond').value;
+
+  showErr('createCatErr',   !cat);
+  showErr('createTitleErr', !title);
+  showErr('createDescErr',  !desc);
+  showErr('createPriceErr', !price || parseFloat(price) < 0);
+  showErr('createCondErr',  !cond);
+
+  if (!cat || !title || !desc || !price || !cond) return;
+
+  allListings.push({
+    icon: '📦',
+    title: title,
+    cat: cat,
+    condition: cond,
+    price: parseFloat(price),
+    seller: 'Anam Shaikh',
+    time: 'just now',
+    desc: desc
+  });
+
+  document.getElementById('createSuccess').style.display = 'block';
+  document.getElementById('createCat').value   = '';
+  document.getElementById('createTitle').value = '';
+  document.getElementById('createDesc').value  = '';
+  document.getElementById('createPrice').value = '';
+  document.getElementById('createCond').value  = '';
+
+  renderMyListings();
+  renderAdminTable();
+
+  setTimeout(function() {
+    showPage('marketplace', null);
+    renderListings(allListings);
+    document.getElementById('createSuccess').style.display = 'none';
+  }, 1500);
+}
+
+// dashboard tab switching
+function switchDash(section, link) {
+  var sections = ['myListings', 'myMessages', 'myFavs'];
+  for (var i = 0; i < sections.length; i++) {
+    document.getElementById('dash-' + sections[i]).style.display = sections[i] === section ? 'block' : 'none';
+  }
+  var links = document.querySelectorAll('.dash-menu a');
+  for (var i = 0; i < links.length; i++) links[i].classList.remove('active');
+  if (link) link.classList.add('active');
+}
+
+// nav
+function showPage(id, link) {
+  var pages = document.querySelectorAll('.page');
+  for (var i = 0; i < pages.length; i++) pages[i].classList.remove('active');
+  document.getElementById('page-' + id).classList.add('active');
+  var navLinks = document.querySelectorAll('.nav-links a');
+  for (var i = 0; i < navLinks.length; i++) navLinks[i].classList.remove('active');
+  if (link) link.classList.add('active');
+  window.scrollTo(0, 0);
+  if (id === 'dashboard') renderMyListings();
+  if (id === 'admin') { renderAdminTable(); }
+}
+
+function favCard(e, btn) {
+  e.stopPropagation();
+  btn.textContent = btn.textContent === '🤍' ? '❤️' : '🤍';
+  toast(btn.textContent === '❤️' ? 'Saved!' : 'Removed from favourites.');
+}
+
+function showErr(id, show) {
+  document.getElementById(id).style.display = show ? 'block' : 'none';
+}
+
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(function() { t.classList.remove('show'); }, 2200);
+}
+
+// init
+renderListings(allListings);
+renderHousing(allHousing);
+renderMyListings();
+renderAdminTable();
+</script>
+</body>
+</html>
